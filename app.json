@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "OnePieceDraw",
+    "slug": "onepiecedraw",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.onepiecedraw.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.onepiecedraw.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow OnePieceDraw to access your photos to upload your drawings.",
+          "cameraPermission": "Allow OnePieceDraw to use your camera to photograph your drawings."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow OnePieceDraw to save your completed pieces.",
+          "savePhotosPermission": "Allow OnePieceDraw to save photos to your library."
+        }
+      ]
+    ],
+    "scheme": "onepiecedraw"
+  }
+}

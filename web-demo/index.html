@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OnePieceDraw - Web Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .piece-grid {
+            display: grid;
+            gap: 2px;
+            background: #e5e7eb;
+            border: 2px solid #e5e7eb;
+        }
+        .piece-cell {
+            aspect-ratio: 1;
+            background: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            color: #9ca3af;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .piece-cell:hover {
+            background: #e0e7ff;
+        }
+        .piece-cell.completed {
+            background: #d1fae5;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <div class="bg-indigo-600 text-white p-4 shadow-lg">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-2xl font-bold">🎨 OnePieceDraw - Web Demo</h1>
+            <p class="text-indigo-100 text-sm mt-1">Draw famous paintings piece by piece</p>
+        </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="max-w-4xl mx-auto mt-4">
+        <div class="flex gap-2 px-4">
+            <button onclick="switchTab('home')" class="tab-btn px-6 py-2 rounded-t-lg font-semibold bg-white border-b-2 border-indigo-600" data-tab="home">
+                🏠 Home
+            </button>
+            <button onclick="switchTab('gallery')" class="tab-btn px-6 py-2 rounded-t-lg font-semibold bg-gray-200" data-tab="gallery">
+                🖼️ Gallery
+            </button>
+            <button onclick="switchTab('achievements')" class="tab-btn px-6 py-2 rounded-t-lg font-semibold bg-gray-200" data-tab="achievements">
+                🏆 Achievements
+            </button>
+            <button onclick="switchTab('settings')" class="tab-btn px-6 py-2 rounded-t-lg font-semibold bg-gray-200" data-tab="settings">
+                ⚙️ Settings
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-4xl mx-auto p-4">
+        <!-- Home Tab -->
+        <div id="home-tab" class="tab-content active">
+            <div class="bg-white rounded-2xl p-6 shadow-sm mb-4">
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Daily Drawing Challenge</h2>
+                <p class="text-gray-600 mb-4">Pick a piece from any painting and start drawing!</p>
+                
+                <div id="suggested-piece" class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 mb-4">
+                    <p class="text-sm text-indigo-700 font-semibold mb-2">TODAY'S SUGGESTION</p>
+                    <p id="suggestion-title" class="text-lg font-bold text-gray-900 mb-2">Loading...</p>
+                    <p id="suggestion-meta" class="text-gray-600 mb-3"></p>
+                    <button onclick="openSuggestedPiece()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-indigo-700">
+                        ✏️ Start Drawing
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm">
+                <h3 class="text-lg font-bold text-gray-900 mb-4">All Available Pieces</h3>
+                <div id="paintings-list"></div>
+            </div>
+        </div>
+
+        <!-- Gallery Tab -->
+        <div id="gallery-tab" class="tab-content">
+            <div class="bg-white rounded-2xl p-6 shadow-sm mb-4">
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Your Gallery</h2>
+                <p class="text-gray-600 mb-6">Watch your collection grow piece by piece</p>
+                <div id="gallery-content"></div>
+            </div>
+        </div>
+
+        <!-- Achievements Tab -->
+        <div id="achievements-tab" class="tab-content">
+            <div class="bg-white rounded-2xl p-6 shadow-sm mb-4">
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Achievements</h2>
+                <p class="text-gray-600 mb-6">Track your artistic journey</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-indigo-50 rounded-xl p-6 text-center">
+                        <div class="text-4xl mb-2">✏️</div>
+                        <div class="text-3xl font-bold text-indigo-600" id="pieces-completed">0</div>
+                        <div class="text-gray-600">Pieces Completed</div>
+                    </div>
+                    <div class="bg-purple-50 rounded-xl p-6 text-center">
+                        <div class="text-4xl mb-2">🔥</div>
+                        <div class="text-3xl font-bold text-purple-600" id="streak-days">0</div>
+                        <div class="text-gray-600">Day Streak</div>
+                    </div>
+                    <div class="bg-pink-50 rounded-xl p-6 text-center">
+                        <div class="text-4xl mb-2">🏆</div>
+                        <div class="text-3xl font-bold text-pink-600" id="milestones">0</div>
+                        <div class="text-gray-600">Paintings Completed</div>
+                    </div>
+                </div>
+
+                <div id="milestones-list" class="mt-6"></div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings-tab" class="tab-content">
+            <div class="bg-white rounded-2xl p-6 shadow-sm">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">⚙️ Settings</h2>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Gemini API Key</label>
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                        <p class="text-sm text-blue-900 font-semibold mb-2">How to get your API key:</p>
+                        <p class="text-sm text-blue-800">
+                            1. Visit: <a href="https://aistudio.google.com/app/apikey" target="_blank" class="underline">https://aistudio.google.com/app/apikey</a><br>
+                            2. Sign in with your Google account<br>
+                            3. Click "Create API Key"<br>
+                            4. Copy and paste it below
+                        </p>
+                    </div>
+                    <input type="password" id="api-key-input" placeholder="AIza..." class="w-full px-4 py-3 border border-gray-300 rounded-lg mb-3">
+                    <button onclick="saveApiKey()" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-indigo-700">
+                        Save API Key
+                    </button>
+                </div>
+
+                <div class="border-t pt-6">
+                    <h3 class="text-lg font-bold text-gray-900 mb-3">About OnePieceDraw</h3>
+                    <p class="text-gray-600 mb-3">
+                        OnePieceDraw helps you improve your drawing skills one piece at a time. 
+                        Draw individual pieces from famous paintings and get AI-powered feedback to track your progress.
+                    </p>
+                    <p class="text-sm text-gray-500">Version 1.0.0 - Web Demo</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Challenge Modal -->
+    <div id="challenge-modal" class="modal">
+        <div class="bg-white rounded-2xl p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-900" id="challenge-title">Drawing Challenge</h2>
+                <button onclick="closeChallenge()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            
+            <div class="mb-4">
+                <p class="text-gray-600" id="challenge-artist"></p>
+                <p class="text-sm text-indigo-600 font-semibold" id="challenge-piece"></p>
+            </div>
+
+            <div class="bg-gray-50 rounded-xl p-4 mb-4">
+                <div class="flex justify-between items-center mb-3">
+                    <p class="font-semibold text-gray-900">🎯 Your Piece to Draw</p>
+                    <div class="flex gap-3">
+                        <button onclick="expandPiece()" class="text-indigo-600 text-sm font-semibold hover:text-indigo-700">
+                            ⛶ Expand
+                        </button>
+                        <button onclick="downloadPiece()" class="text-indigo-600 text-sm font-semibold hover:text-indigo-700">
+                            ⬇️ Download
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg overflow-hidden shadow-sm mx-auto cursor-zoom-in" style="max-width: 320px;" onclick="expandPiece()">
+                    <div id="piece-display" style="aspect-ratio: 1; background-repeat: no-repeat;"></div>
+                </div>
+                <div id="piece-ratio" class="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg py-2"></div>
+                <p class="text-xs text-gray-500 mt-2">This is the exact section you need to recreate! Use a canvas with the ratio shown above.</p>
+            </div>
+
+            <div class="bg-gray-50 rounded-xl p-4 mb-4">
+                <div class="flex justify-between items-center mb-3">
+                    <p class="font-semibold text-gray-900">📖 Full Painting Reference</p>
+                    <button onclick="viewFullPainting()" class="text-indigo-600 text-sm font-semibold hover:text-indigo-700">
+                        🔍 Zoom
+                    </button>
+                </div>
+                <div id="reference-box" class="bg-white rounded-lg overflow-hidden shadow-sm relative mx-auto" style="aspect-ratio: 1; max-width: 300px;">
+                    <img id="original-piece-img" src="" alt="Full painting" class="absolute inset-0 w-full h-full object-fill">
+                    <div id="piece-highlight" class="absolute border-4 border-red-500 pointer-events-none" style="display: none;"></div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">The red box shows where your piece is located</p>
+            </div>
+
+            <div class="bg-gray-50 rounded-xl p-4 mb-4">
+                <p class="font-semibold text-gray-900 mb-3">Your Drawing</p>
+                <div id="user-drawing-preview" class="bg-white rounded-lg overflow-hidden mb-3 hidden">
+                    <img id="user-drawing-img" src="" alt="Your drawing" class="w-full">
+                </div>
+                <input type="file" id="drawing-upload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                <div class="flex gap-2">
+                    <button onclick="document.getElementById('drawing-upload').click()" class="flex-1 bg-gray-200 text-gray-700 px-4 py-3 rounded-lg font-semibold hover:bg-gray-300">
+                        📁 Upload Image
+                    </button>
+                    <button onclick="document.getElementById('drawing-upload').click()" class="flex-1 bg-gray-200 text-gray-700 px-4 py-3 rounded-lg font-semibold hover:bg-gray-300">
+                        📷 Take Photo
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="submitDrawing()" id="submit-btn" class="w-full bg-indigo-600 text-white px-6 py-4 rounded-lg font-bold hover:bg-indigo-700 disabled:bg-gray-300" disabled>
+                ✓ Submit for Feedback
+            </button>
+        </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div id="feedback-modal" class="modal">
+        <div class="bg-white rounded-2xl p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="text-center mb-6">
+                <div class="text-6xl mb-2" id="feedback-emoji">🌟</div>
+                <div class="text-5xl font-bold text-green-600 mb-2" id="feedback-score">8/10</div>
+                <div class="text-gray-600" id="feedback-message">Excellent work!</div>
+            </div>
+
+            <div class="bg-gray-50 rounded-xl p-4 mb-4">
+                <p class="font-bold text-gray-900 mb-3">AI Feedback</p>
+                <p class="text-gray-700 leading-6" id="feedback-text"></p>
+            </div>
+
+            <div class="bg-gray-50 rounded-xl p-4 mb-4">
+                <p class="font-bold text-gray-900 mb-3">Comparison</p>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-sm text-gray-600 mb-2 text-center">Your Drawing</p>
+                        <img id="feedback-user-img" src="" alt="Your drawing" class="w-full rounded-lg">
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600 mb-2 text-center">Original</p>
+                        <img id="feedback-original-img" src="" alt="Original" class="w-full rounded-lg">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="closeFeedback(); switchTab('home')" class="flex-1 bg-indigo-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-indigo-700">
+                    Back to Home
+                </button>
+                <button onclick="closeFeedback(); switchTab('gallery')" class="flex-1 bg-gray-200 text-gray-700 px-6 py-3 rounded-lg font-semibold hover:bg-gray-300">
+                    View Gallery
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full Painting Viewer Modal -->
+    <div id="full-painting-modal" class="modal">
+        <div class="bg-black bg-opacity-90 w-full h-full flex items-center justify-center p-4" onclick="closeFullPainting()">
+            <div class="relative max-w-6xl w-full" onclick="event.stopPropagation()">
+                <button onclick="closeFullPainting()" class="absolute top-4 right-4 text-white text-4xl hover:text-gray-300 z-10">
+                    &times;
+                </button>
+                <img id="full-painting-img" src="" alt="Full painting" class="w-full h-auto max-h-screen object-contain">
+                <div class="text-center mt-4">
+                    <p class="text-white text-xl font-bold" id="full-painting-title"></p>
+                    <p class="text-gray-300" id="full-painting-artist"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Piece Expand Modal -->
+    <div id="piece-expand-modal" class="modal">
+        <div class="bg-black bg-opacity-90 w-full h-full flex flex-col items-center justify-center p-4" onclick="closePieceExpand()">
+            <button onclick="closePieceExpand()" class="absolute top-4 right-4 text-white text-4xl hover:text-gray-300 z-10">
+                &times;
+            </button>
+            <div id="piece-expand" onclick="event.stopPropagation()" style="background-repeat: no-repeat; box-shadow: 0 0 40px rgba(0,0,0,0.6);"></div>
+            <div class="text-center mt-4" onclick="event.stopPropagation()">
+                <p class="text-white text-lg font-bold" id="piece-expand-title"></p>
+                <p class="text-gray-300 text-sm" id="piece-expand-ratio"></p>
+                <button onclick="downloadPiece()" class="mt-3 bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold hover:bg-indigo-700">
+                    ⬇️ Download Piece
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
